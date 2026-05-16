@@ -1,0 +1,3 @@
+pyinstaller
+pyvisa
+pillow
