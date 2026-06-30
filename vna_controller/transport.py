@@ -24,7 +24,7 @@ class InstrumentTransport(Protocol):
     def write(self, command: str) -> None:
         ...
 
-    def query(self, command: str) -> str:
+    def query(self, command: str) -> str | bytes:
         ...
 
 
@@ -63,11 +63,11 @@ class SocketTransport:
         except OSError as exc:
             raise TransportError(f"Socket write failed: {exc}") from exc
 
-    def query(self, command: str) -> str:
+    def query(self, command: str) -> bytes:
         self.write(command)
         return self._read_response()
 
-    def _read_response(self) -> str:
+    def _read_response(self) -> bytes:
         sock = self._require_socket()
         chunks: list[bytes] = []
         deadline = time.monotonic() + self.timeout_s
@@ -87,9 +87,15 @@ class SocketTransport:
             if not chunk:
                 break
             chunks.append(chunk)
-            if chunk.endswith(self.terminator) or b"\n" in chunk:
+            response = b"".join(chunks)
+            block_length = _ieee_block_total_length(response)
+            if block_length is not None:
+                if len(response) >= block_length:
+                    break
+                continue
+            if response.endswith(self.terminator) or b"\n" in chunk:
                 break
-        return b"".join(chunks).decode("ascii", errors="replace").strip()
+        return b"".join(chunks).strip()
 
     def _require_socket(self) -> socket.socket:
         if self._socket is None:
@@ -231,3 +237,25 @@ def _replace_config(config: SweepConfig, **changes) -> SweepConfig:
     }
     values.update(changes)
     return SweepConfig(**values)
+
+
+def _ieee_block_total_length(response: bytes) -> int | None:
+    data = response.lstrip()
+    if not data.startswith(b"#") or len(data) < 3:
+        return None
+    digit_byte = data[1:2]
+    if not digit_byte.isdigit():
+        return None
+    digit_count = int(digit_byte)
+    if digit_count <= 0:
+        return None
+    length_start = 2
+    length_end = length_start + digit_count
+    if len(data) < length_end:
+        return None
+    length_bytes = data[length_start:length_end]
+    if not length_bytes.isdigit():
+        return None
+    payload_length = int(length_bytes)
+    prefix_length = len(response) - len(data)
+    return prefix_length + length_end + payload_length

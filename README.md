@@ -28,7 +28,7 @@ python -m vna_controller
 输出文件为：
 
 ```text
-dist\3656VNAController.exe
+dist\3656VNAController_V5.exe
 ```
 
 该 EXE 是单文件程序。`Socket` 模式是优先推荐的免安装使用方式。`VISA Socket` 和 `VISA VXI-11` 模式仍需要目标电脑已安装可用的 VISA 运行环境，例如 Keysight IO Libraries 或 NI-VISA。

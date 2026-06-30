@@ -1,0 +1,12 @@
+---
+description: Project workflow rules for logging and version naming
+alwaysApply: true
+---
+
+# Project Workflow Rules
+
+- Read the rules in `.cursor/rules/my-rule/` at the start of each new Cursor session before making project changes.
+- Record each user request and the key work completed in `log.md`, using concise Chinese notes.
+- When creating, rebuilding, or sharing an upgraded EXE version, append a version suffix in the form `_V<number>` to the executable name.
+- Increment the version number for each upgrade. For example, after `3656VNAController_V4.exe`, the next upgraded release should be `3656VNAController_V5.exe`.
+- Keep documentation paths consistent with the current versioned EXE name when the release filename changes.
